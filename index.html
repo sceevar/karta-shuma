@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта шума «Соцгум»</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool, calm and exact
+   IDEA the evacuation plan on the corridor wall, re-read for quiet
+   PICTURE the floor plan large, measured points as coloured discs with dB inside
+   COLOUR plan-board white, black walls, evacuation green for UI; quiet green, moderate amber, loud red
+   TYPE Golos Text throughout, 700 for titles and figures
+   LAYOUT laptop: plan 2/3 + place card; compare mode: two plans; phone: title, plan, card, list */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ec,#101311);--board:light-dark(#ffffff,#181c19);--ink:light-dark(#111511,#eef1ec);--mute:light-dark(#5b625b,#a3aba3);--line:light-dark(#d9d9d1,#2c332e);--wall:light-dark(#141714,#d6dcd5);--floor:light-dark(#fbfaf6,#1f2520);--corr:light-dark(#e6efe8,#24302a);--go:light-dark(#137a41,#4cc782);--q:#1f9e6e;--m:#e3a008;--l:#d8432f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(16px,4vw)}
+h1{font-size:clamp(30px,4.2vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+.lead{margin:0 0 20px;color:var(--mute);max-width:68ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:16px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--board);border:1px solid var(--line);border-radius:12px;padding:4px}
+.seg button{font:inherit;font-size:15px;border:0;background:none;color:var(--ink);padding:9px 14px;border-radius:9px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--go);color:#fff;font-weight:600}
+.seg button:focus-visible,.chip:focus-visible,.pt:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.tog{display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer;min-height:44px}
+.tog input{width:20px;height:20px;accent-color:var(--go)}
+.main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+.main.cmp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.board{background:var(--board);border:1px solid var(--line);border-radius:16px;padding:14px}
+.board h2{font-size:17px;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.board h2 small{font-weight:400;color:var(--mute);font-size:14px}
+.plan{width:100%;height:auto;display:block;max-height:68vh}
+.plan .shape{fill:var(--floor);stroke:var(--wall);stroke-width:5;stroke-linejoin:round}
+.plan .blk{fill:var(--floor);stroke:var(--wall);stroke-width:5;stroke-linejoin:round}
+.plan .cor{fill:var(--corr)}
+.plan .rm{fill:var(--board);stroke:var(--wall);stroke-width:1.5}
+.plan .lift{fill:var(--line);stroke:var(--wall);stroke-width:1.5}
+.plan .void{fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:5 4}
+.plan .cw{fill:color-mix(in srgb,var(--q) 10%,var(--board));stroke:var(--wall);stroke-width:1.5}
+.plan .rn{font-size:15px;font-weight:600;fill:var(--mute);stroke:none}
+.plan .stairs{fill:var(--board)}
+.plan .corr{stroke:var(--corr);stroke-width:22;stroke-linecap:round;fill:none}
+.plan .stairs{fill:none;stroke:var(--wall);stroke-width:1.5}
+.plan .lbl{font-size:15px;fill:var(--mute)}
+.plan .room{font-size:14px;font-weight:600;fill:color-mix(in srgb,var(--mute) 80%,transparent)}
+.plan text{paint-order:stroke;stroke:var(--floor);stroke-width:4px}
+.pt{cursor:pointer}
+.pt .halo{opacity:.22}
+.pt .v{font-size:14px;font-weight:700;stroke:none}
+.pt .nm{font-size:14px;font-weight:600;fill:var(--ink)}
+.pt.sel .ring{stroke:var(--ink);stroke-width:4}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.card h3{font-size:22px;line-height:1.15;margin:0 0 4px}
+.card .use{display:inline-block;font-size:14px;font-weight:600;padding:3px 10px;border-radius:999px;margin:4px 0 12px}
+.rows{display:grid;gap:8px;margin:0 0 14px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.2em;gap:8px;align-items:center;font-size:14px}
+.row .tr{height:12px;background:var(--line);border-radius:6px;overflow:hidden}
+.row .tr span{display:block;height:100%;border-radius:6px}
+.row b{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.facts{margin:0;padding:0;list-style:none;font-size:15px;display:grid;gap:6px}
+.facts li{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px}
+.facts span{color:var(--mute)}
+.list h2{font-size:24px;margin:28px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--board);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--go);background:color-mix(in srgb,var(--go) 14%,var(--board));font-weight:600}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;text-align:left;font:inherit;color:var(--ink);background:var(--board);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;min-height:44px}
+.item .dot{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff}
+.item small{display:block;color:var(--mute);font-size:13px}
+.empty{color:var(--mute);padding:12px 0}
+.nofloor{display:grid;place-items:center;min-height:260px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:12px;padding:20px}
+.note{font-size:13px;color:var(--mute);margin-top:28px;border-top:1px solid var(--line);padding-top:12px;max-width:90ch}
+.print .bar,.print .list,.print .note,.print #card{display:none}
+@media(max-width:820px){.main,.main.cmp{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.seg button{padding:9px 10px;font-size:14px}.row{grid-template-columns:6.5em minmax(0,1fr) 4em}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+<h1 id="ttl">Карта шума «Соцгум»</h1>
+<p class="lead" id="lead">Во время пар тише 40 дБА только в 3 местах из 13: обе библиотеки и коворкинг 2–3 этажа. На перемене шумно почти везде: в среднем на 9 дБА громче, чем на паре.</p>
+<div class="bar">
+<div class="seg" id="floors" role="group" aria-label="Этаж"></div>
+<div class="seg" id="slices" role="group" aria-label="Время"></div>
+<label class="tog"><input type="checkbox" id="cmp"> Сравнить пару и перемену</label>
+</div>
+<div class="main" id="main"></div>
+<section class="list">
+<h2>Где позаниматься</h2>
+<div class="chips" id="chips" role="group" aria-label="Фильтры"></div>
+<div class="items" id="items"></div>
+</section>
+<p class="note">Замеры студентов проекта: 05, 09, 11, 16 и 25 ноября 2026 года, смартфон с приложением-шумомером, LAeq — средний уровень за замер, усреднение по обходам через энергию звука. Значения со знаком ≈ и пунктирной обводкой — оценка, а не замер: перемена и обед восстановлены по типичной разнице с парой. Пары: 8:30–10:00, 10:15–11:45, 12:05–13:35, 14:05–15:35, 15:55–17:25, вечер — с 17:40. Схемы этажей упрощены по планам эвакуации, номера кабинетов нанесены примерно.</p>
+</div>
+<script>
+{
+const SL=[["day","Пара днём"],["brk","Перемена"],["lunch","Обед"],["eve","Пара вечером"]];
+const P=[{"id": 1, "f": "lib1", "x": 330, "y": 215, "n": "Библиотека, 1 этаж", "tab": 1, "soc": 1, "book": 0, "use": "Надолго", "seats": "17 столов, 37 мест", "sock": "11 у столов + удлинитель; не у всех", "lux": 545, "plus": "Атмосферно, тихо, много свободных мест, кулер и вешалка", "minus": "Далеко от аудиторий (3–10 мин), слышны машины с улицы", "add": "Розетки у каждого стола", "hours": "пн–чт 9–18, пт 9–16:45", "v": {"day": [39.5, 2], "brk": [48.7, 0], "lunch": [48.4, 0], "eve": null}}, {"id": 2, "f": "lib2", "x": 115, "y": 470, "n": "Библиотека, 2 этаж", "tab": 1, "soc": 1, "book": 1, "use": "Надолго, по брони", "seats": "80 столов + 20 откидных, 127 мест", "sock": "у столов с компьютерами", "lux": 555, "plus": "Тихо, компьютеры, кулер, мало людей", "minus": "Неудобные стулья, нужна бронь, далеко от аудиторий", "add": "Стаканчики для кулера, вешалка", "hours": "пн–чт 9–18, пт 9–16:45", "v": {"day": [38.7, 1], "brk": [48.0, 2], "lunch": [47.6, 0], "eve": null}}, {"id": 3, "f": "1", "x": 300, "y": 245, "n": "Кофетерий, 1 этаж", "tab": 1, "soc": 0, "book": 0, "use": "Поесть или на 15 минут", "seats": "7 столов, 26 мест", "sock": "нет", "lux": 357, "plus": "Можно поесть, 1–3 минуты до аудиторий", "minus": "Шумно, людно (50 человек в минуту проходят мимо), гулко, нет розеток", "add": "Розетки", "v": {"day": [61.3, 2], "brk": [68.8, 2], "lunch": [68.4, 0], "eve": [54.5, 1]}}, {"id": 4, "f": "2", "x": 372, "y": 400, "n": "Коворкинг 2–3 этажа", "tab": 1, "soc": 1, "book": 1, "use": "Надолго, по брони", "seats": "есть", "sock": "есть", "lux": 80, "plus": "Тихо даже на перемене, лучший вариант для окна и диплома", "minus": "Нужно бронировать, темно (80 лк)", "add": "Кулер", "v": {"day": [37.8, 1], "brk": [38.4, 1], "lunch": [38.0, 0], "eve": [48.0, 1]}}, {"id": 5, "f": "2", "x": 420, "y": 455, "n": "Зона коворкинга, 2 этаж", "tab": 1, "soc": 1, "book": 0, "use": "Если есть места", "seats": "7 столов, 15 стульев", "sock": "8 + 8 разъёмов для ПК", "lux": 140, "plus": "Без брони, розетки, маркерная доска", "minus": "Людно, часто нет мест, темно: окон нет", "add": "Свет, кулер, больше мест", "v": {"day": [57.1, 3], "brk": [52.8, 2], "lunch": [52.4, 0], "eve": [51.2, 1]}}, {"id": 6, "f": "2", "x": 260, "y": 70, "n": "Около «Миграц», 2 этаж", "tab": 1, "soc": 1, "book": 0, "use": "Ненадолго", "seats": "1 стол, 2 дивана, 6 стульев", "sock": "4", "lux": 138, "plus": "Рядом с аудиториями, есть розетки", "minus": "Людно на переменах, один стол, темно", "add": "Столы, свет", "v": {"day": [55.5, 2], "brk": [60.5, 2], "lunch": [60.2, 0], "eve": [51.5, 1]}}, {"id": 7, "f": "3", "x": 80, "y": 320, "n": "Пресс, 3 этаж", "tab": 1, "soc": 1, "book": 0, "use": "На 15 минут", "seats": "1 стол, 2 дивана, кресло, пуфик", "sock": "1, у стены", "lux": 60, "plus": "Мягкие места рядом с аудиториями", "minus": "Очень темно (60 лк), душно, шум от издательства", "add": "Свет, розетки у диванов", "v": {"day": [42.4, 3], "brk": [63.3, 3], "lunch": [63.0, 0], "eve": [43.7, 1]}}, {"id": 8, "f": "3", "x": 630, "y": 320, "n": "Мини-зона, 3 этаж (у 313)", "tab": 0, "soc": 1, "book": 0, "use": "На 15 минут с ноутбуком", "seats": "2 пуфика", "sock": "4, работают 2", "lux": 424, "plus": "Самое тихое место на паре (32,6 дБА), светло", "minus": "Нет столов, душно", "add": "Стол, починить розетки", "v": {"day": [43.3, 3], "brk": [61.3, 2], "lunch": [60.9, 0], "eve": [45.6, 1]}}, {"id": 9, "f": "3", "x": 500, "y": 205, "n": "Кофетерий, 3 этаж", "tab": 1, "soc": 1, "book": 0, "use": "На паре", "seats": "4 стола, 13 мест", "sock": "7", "lux": 216, "plus": "Столы и розетки, на паре тихо", "minus": "Шумно на перемене, тускло", "add": "Свет над столами", "v": {"day": [45.6, 3], "brk": [57.2, 3], "lunch": [56.8, 1], "eve": [47.7, 1]}}, {"id": 10, "f": "4", "x": 250, "y": 280, "n": "Полигон, 4 этаж", "tab": 0, "soc": 0, "book": 0, "use": "Кандидат на новую зону", "seats": "5 стульев, 3 пуфика", "sock": "нет", "lux": 585, "plus": "Светло днём (5 окон), тихо и на паре, и на перемене, много места", "minus": "Нет столов и розеток", "add": "Столы, розетки, лампы на вечер", "v": {"day": [42.8, 2], "brk": [52.4, 4], "lunch": [52.0, 0], "eve": [47.7, 1]}}, {"id": 11, "f": "4", "x": 620, "y": 280, "n": "Мини-зона, 4 этаж (у 409)", "tab": 0, "soc": 1, "book": 0, "use": "На 15 минут", "seats": "1 стул, 2 пуфика", "sock": "6", "lux": 218, "plus": "Шесть розеток", "minus": "Нет стола, тускло", "add": "Стол", "v": {"day": [44.7, 2], "brk": [63.3, 2], "lunch": [62.9, 0], "eve": [44.7, 1]}}, {"id": 12, "f": "5", "x": 700, "y": 280, "n": "Полигон, 5 этаж", "tab": 0, "soc": 1, "book": 0, "use": "Кандидат на новую зону", "seats": "1 пуфик", "sock": "1, в проходе", "lux": 130, "plus": "Тихо на паре, много места", "minus": "Темно (130 лк), почти нет мебели", "add": "Столы, свет, розетки", "v": {"day": [42.4, 2], "brk": [59.7, 2], "lunch": [59.3, 0], "eve": [46.7, 1]}}, {"id": 13, "f": "5", "x": 820, "y": 170, "n": "Около лекционной, 5 этаж", "tab": 0, "soc": 0, "book": 0, "use": "Пока негде сесть", "seats": "нет", "sock": "нет", "lux": null, "plus": "Людей немного", "minus": "Нет мебели и розеток", "add": "Столы, розетки", "v": {"day": [49.4, 1], "brk": [51.2, 2], "lunch": [50.8, 0], "eve": [51.1, 1]}}];
+const ST='<path class="stairs" d="M0 0h34v26H0zM0 6.5h34M0 13h34M0 19.5h34"/>';
+const st=(x,y)=>`<g transform="translate(${x},${y})">${ST}</g>`;
+const FL={
+"1":{n:"1 этаж",vb:"0 0 1000 600",svg:`<path class="shape" d="M30 90H870V70H975V230H930V300H290V560H70V300H30Z"/><path class="corr" d="M60 185H945M170 195V540"/>${st(40,100)}${st(560,110)}${st(890,196)}${st(90,520)}<text class="lbl" x="60" y="80">выход</text><text class="lbl" x="900" y="60">выход</text>`},
+"2":{n:"2 этаж",vb:"0 0 640 760",svg:`<rect class="blk" x="20" y="20" width="300" height="80"/><rect class="blk" x="200" y="100" width="120" height="230"/><rect class="blk" x="200" y="330" width="360" height="190"/><rect class="cor" x="245" y="40" width="30" height="430"/><rect class="cor" x="245" y="440" width="315" height="30"/><rect class="void" x="20" y="20" width="180" height="80"/><text class="rn" x="110.0" y="65.0" text-anchor="middle">XBio</text><rect class="rm" x="275" y="100" width="45" height="55"/><text class="rn" x="297.5" y="132.5" text-anchor="middle">201</text><rect class="rm" x="275" y="155" width="45" height="55"/><text class="rn" x="297.5" y="187.5" text-anchor="middle">203</text><rect class="rm" x="275" y="210" width="45" height="55"/><text class="rn" x="297.5" y="242.5" text-anchor="middle">205</text><rect class="rm" x="275" y="265" width="45" height="65"/><text class="rn" x="297.5" y="302.5" text-anchor="middle">207</text><rect class="rm" x="200" y="100" width="45" height="60"/><text class="rn" x="222.5" y="135.0" text-anchor="middle">202</text><rect class="rm" x="200" y="160" width="45" height="60"/><text class="rn" x="222.5" y="195.0" text-anchor="middle">204</text><rect class="rm" x="200" y="220" width="45" height="60"/><text class="rn" x="222.5" y="255.0" text-anchor="middle">206</text><rect class="rm" x="200" y="280" width="45" height="60"/><text class="rn" x="222.5" y="315.0" text-anchor="middle">208</text><rect class="rm" x="200" y="340" width="45" height="100"/><rect class="cw" x="275" y="330" width="195" height="110"/><text class="rn" x="372.5" y="390.0" text-anchor="middle">коворкинг</text><rect class="rm" x="470" y="330" width="90" height="55"/><text class="rn" x="515.0" y="362.5" text-anchor="middle">215</text><rect class="rm" x="470" y="385" width="90" height="55"/><text class="rn" x="515.0" y="417.5" text-anchor="middle">216</text><rect class="rm" x="200" y="470" width="100" height="50"/><text class="rn" x="250.0" y="500.0" text-anchor="middle">210</text><rect class="rm" x="300" y="470" width="100" height="50"/><text class="rn" x="350.0" y="500.0" text-anchor="middle">212</text><rect class="rm" x="400" y="470" width="80" height="50"/><text class="rn" x="440.0" y="500.0" text-anchor="middle">213</text><rect class="rm" x="480" y="470" width="80" height="50"/><text class="rn" x="520.0" y="500.0" text-anchor="middle">218</text>${st(23,24)}${st(283,44)}<path class="blk" d="M500 520L530 520L620 720H590Z"/><text class="lbl" x="625" y="745" text-anchor="end">тёплый переход в библиотеку</text>`},
+"3":{n:"3 этаж",vb:"0 0 700 640",svg:`<rect class="blk" x="40" y="240" width="620" height="160"/><rect class="blk" x="40" y="400" width="160" height="220"/><rect class="blk" x="420" y="20" width="240" height="220"/><rect class="cor" x="40" y="300" width="620" height="40"/><rect class="cor" x="100" y="340" width="40" height="220"/><rect class="cor" x="580" y="20" width="40" height="280"/><rect class="rm" x="80" y="240" width="68" height="60"/><text class="rn" x="114.0" y="275.0" text-anchor="middle">304</text><rect class="rm" x="148" y="240" width="68" height="60"/><text class="rn" x="182.0" y="275.0" text-anchor="middle">306</text><rect class="rm" x="216" y="240" width="68" height="60"/><text class="rn" x="250.0" y="275.0" text-anchor="middle">308</text><rect class="rm" x="284" y="240" width="68" height="60"/><text class="rn" x="318.0" y="275.0" text-anchor="middle">310</text><rect class="rm" x="352" y="240" width="68" height="60"/><text class="rn" x="386.0" y="275.0" text-anchor="middle">312</text><rect class="rm" x="420" y="240" width="80" height="60"/><text class="rn" x="460.0" y="275.0" text-anchor="middle">314</text><rect class="rm" x="500" y="240" width="80" height="60"/><text class="rn" x="540.0" y="275.0" text-anchor="middle">316</text><rect class="rm" x="200" y="340" width="57" height="60"/><text class="rn" x="228.5" y="375.0" text-anchor="middle">321</text><rect class="rm" x="257" y="340" width="57" height="60"/><text class="rn" x="285.5" y="375.0" text-anchor="middle">318</text><rect class="rm" x="313" y="340" width="57" height="60"/><text class="rn" x="341.5" y="375.0" text-anchor="middle">317</text><rect class="lift" x="370" y="340" width="30" height="60"/><rect class="rm" x="400" y="340" width="67" height="60"/><text class="rn" x="433.5" y="375.0" text-anchor="middle">307</text><rect class="rm" x="467" y="340" width="67" height="60"/><text class="rn" x="500.5" y="375.0" text-anchor="middle">309</text><rect class="rm" x="533" y="340" width="67" height="60"/><text class="rn" x="566.5" y="375.0" text-anchor="middle">311</text><rect class="rm" x="600" y="340" width="60" height="60"/><text class="rn" x="630.0" y="375.0" text-anchor="middle">313</text><rect class="rm" x="40" y="400" width="60" height="100"/><text class="rn" x="70.0" y="455.0" text-anchor="middle">302</text><rect class="rm" x="40" y="500" width="60" height="60"/><rect class="rm" x="140" y="400" width="60" height="80"/><text class="rn" x="170.0" y="445.0" text-anchor="middle">305</text><rect class="rm" x="140" y="480" width="60" height="80"/><text class="rn" x="170.0" y="525.0" text-anchor="middle">303</text><rect class="rm" x="40" y="560" width="160" height="60"/><text class="rn" x="120.0" y="595.0" text-anchor="middle">301</text><rect class="rm" x="420" y="20" width="160" height="70"/><text class="rn" x="500.0" y="60.0" text-anchor="middle">322</text><rect class="rm" x="420" y="90" width="160" height="60"/><text class="rn" x="500.0" y="125.0" text-anchor="middle">320</text><rect class="void" x="420" y="150" width="160" height="90"/><rect class="rm" x="620" y="20" width="40" height="100"/><text class="rn" x="640.0" y="75.0" text-anchor="middle">319</text><rect class="rm" x="620" y="120" width="40" height="120"/><text class="rn" x="640.0" y="185.0" text-anchor="middle">315</text>${st(43,244)}${st(623,304)}${st(103,520)}<text class="lbl" x="500" y="172" text-anchor="middle">второй свет</text>`},
+"4":{n:"4 этаж",vb:"0 0 760 580",svg:`<rect class="blk" x="40" y="200" width="680" height="160"/><rect class="blk" x="40" y="360" width="160" height="200"/><rect class="blk" x="480" y="30" width="240" height="170"/><rect class="cor" x="40" y="260" width="680" height="40"/><rect class="cor" x="100" y="300" width="40" height="200"/><rect class="cor" x="640" y="30" width="40" height="230"/><rect class="rm" x="80" y="200" width="100" height="60"/><text class="rn" x="130.0" y="235.0" text-anchor="middle">404</text><rect class="rm" x="180" y="200" width="100" height="60"/><text class="rn" x="230.0" y="235.0" text-anchor="middle">406</text><rect class="rm" x="280" y="200" width="100" height="60"/><text class="rn" x="330.0" y="235.0" text-anchor="middle">408</text><rect class="rm" x="380" y="200" width="100" height="60"/><text class="rn" x="430.0" y="235.0" text-anchor="middle">410</text><rect class="rm" x="480" y="200" width="160" height="60"/><rect class="rm" x="200" y="300" width="140" height="60"/><rect class="lift" x="340" y="300" width="40" height="60"/><rect class="rm" x="380" y="300" width="180" height="60"/><text class="rn" x="470.0" y="335.0" text-anchor="middle">407</text><rect class="rm" x="600" y="300" width="80" height="60"/><text class="rn" x="640.0" y="335.0" text-anchor="middle">409</text><rect class="rm" x="480" y="30" width="160" height="170"/><text class="rn" x="560.0" y="120.0" text-anchor="middle">412</text><rect class="rm" x="680" y="30" width="40" height="90"/><text class="rn" x="700.0" y="80.0" text-anchor="middle">411</text><rect class="rm" x="680" y="120" width="40" height="140"/><rect class="rm" x="40" y="380" width="60" height="100"/><text class="rn" x="70.0" y="435.0" text-anchor="middle">402</text><rect class="rm" x="140" y="360" width="60" height="80"/><text class="rn" x="170.0" y="405.0" text-anchor="middle">405</text><rect class="rm" x="140" y="440" width="60" height="60"/><text class="rn" x="170.0" y="475.0" text-anchor="middle">403</text><rect class="rm" x="40" y="500" width="160" height="60"/><text class="rn" x="120.0" y="535.0" text-anchor="middle">401</text>${st(43,204)}${st(563,304)}${st(43,504)}`},
+"5":{n:"5 этаж",vb:"0 0 900 500",svg:`<rect class="blk" x="40" y="200" width="820" height="160"/><rect class="blk" x="40" y="360" width="360" height="110"/><rect class="blk" x="720" y="20" width="140" height="180"/><rect class="cor" x="40" y="260" width="820" height="40"/><rect class="cor" x="800" y="20" width="40" height="240"/><rect class="rm" x="40" y="200" width="80" height="60"/><text class="rn" x="80.0" y="235.0" text-anchor="middle">511</text><rect class="rm" x="160" y="200" width="320" height="60"/><text class="rn" x="320.0" y="235.0" text-anchor="middle">509</text><rect class="lift" x="480" y="200" width="40" height="60"/><rect class="rm" x="520" y="200" width="100" height="60"/><text class="rn" x="570.0" y="235.0" text-anchor="middle">507</text><rect class="rm" x="620" y="200" width="100" height="60"/><text class="rn" x="670.0" y="235.0" text-anchor="middle">505</text><rect class="rm" x="720" y="200" width="80" height="60"/><rect class="rm" x="840" y="200" width="20" height="60"/><rect class="rm" x="40" y="300" width="40" height="60"/><text class="rn" x="60.0" y="335.0" text-anchor="middle">513</text><rect class="rm" x="80" y="300" width="120" height="60"/><text class="rn" x="140.0" y="335.0" text-anchor="middle">514</text><rect class="rm" x="200" y="300" width="80" height="60"/><text class="rn" x="240.0" y="335.0" text-anchor="middle">512</text><rect class="rm" x="280" y="300" width="80" height="60"/><text class="rn" x="320.0" y="335.0" text-anchor="middle">510</text><rect class="rm" x="400" y="300" width="80" height="60"/><text class="rn" x="440.0" y="335.0" text-anchor="middle">508</text><rect class="rm" x="480" y="300" width="80" height="60"/><text class="rn" x="520.0" y="335.0" text-anchor="middle">503А</text><rect class="rm" x="560" y="300" width="140" height="60"/><text class="rn" x="630.0" y="335.0" text-anchor="middle">506</text><rect class="rm" x="700" y="300" width="160" height="60"/><text class="rn" x="780.0" y="335.0" text-anchor="middle">502</text><rect class="rm" x="40" y="360" width="180" height="110"/><text class="rn" x="130.0" y="420.0" text-anchor="middle">515</text><rect class="rm" x="220" y="360" width="180" height="110"/><text class="rn" x="310.0" y="420.0" text-anchor="middle">516</text><rect class="rm" x="720" y="20" width="80" height="120"/><text class="rn" x="760.0" y="85.0" text-anchor="middle">501</text><rect class="rm" x="720" y="140" width="80" height="60"/><text class="rn" x="760.0" y="175.0" text-anchor="middle">503</text><rect class="rm" x="840" y="20" width="20" height="180"/>${st(123,204)}${st(363,304)}${st(823,204)}`},
+"lib1":{n:"Библиотека, 1 этаж",vb:"0 20 440 300",svg:`<path class="shape" d="M20 40H420V300H20Z"/>${[60,150,240].map(x=>`<rect x="${x}" y="70" width="50" height="50" rx="4" fill="none" stroke="var(--wall)" stroke-width="2"/>`).join('')}<rect x="70" y="240" width="90" height="40" fill="none" stroke="var(--wall)" stroke-width="2"/><text class="lbl" x="58" y="234">стойка</text>`},"lib2":{n:"Библиотека, 2 этаж",vb:"0 350 440 320",svg:`<path class="shape" d="M20 370H420V630H20Z"/>${[0,1,2].map(r=>[60,140].map(x=>`<rect x="${x}" y="${400+r*70}" width="44" height="44" rx="4" fill="none" stroke="var(--wall)" stroke-width="2"/>`).join('')).join('')}<text class="lbl" x="415" y="652" text-anchor="end">вход из корпуса по переходу</text>`}};
+const RM={};
+const FO=["1","2","3","4","5","lib1","lib2"];
+const S={floor:"2",slice:"day",cmp:false,sel:4,flt:new Set()};
+const col=v=>v==null?"#8a918a":v<=40?"var(--q)":v<=50?"var(--m)":"var(--l)";
+const cat=v=>v<=40?"тихо":v<=50?"умеренно":"шумно";
+const txt=v=>v>40&&v<=50?"#1d1600":"#fff";
+const val=(p,s)=>p.v[s];
+const fmt=(a)=>a?(a[1]===0?"≈":"")+a[0].toFixed(1).replace(".",","):"—";
+const $=id=>document.getElementById(id);
+function pin(p,s){const a=val(p,s);const v=a?a[0]:null;const est=a&&a[1]===0;const c=col(v);
+return `<g class="pt${p.id===S.sel?' sel':''}" tabindex="0" role="button" aria-label="${p.n}: ${fmt(a)} дБА" data-id="${p.id}" transform="translate(${p.x},${p.y})"><circle class="halo" r="${a?38:0}" fill="${c}"/><circle class="ring" r="27" fill="${c}" stroke="${est?'var(--board)':'none'}" stroke-width="${est?3:0}" stroke-dasharray="${est?'5 4':''}"/><text class="v" text-anchor="middle" y="5" fill="${a?txt(v):'#fff'}">${a?fmt(a).replace(/,\d$/,m=>m):"нет"}</text><text class="nm" x="30" y="-26">${p.id}</text></g>`}
+function plan(fk,s){const F=FL[fk];const ps=P.filter(p=>p.f===fk);
+if(!F.vb)return `<div class="nofloor"><div><b>План 5 этажа скоро появится.</b><br>Точки этажа: ${ps.map(p=>p.n+" — "+fmt(val(p,s))+" дБА").join("; ")}.</div></div>`;
+return `<svg class="plan" viewBox="${F.vb}" role="img" aria-label="${F.n}">${F.svg}${(RM[fk]||[]).map(([x,y,t])=>`<text class="room" x="${x}" y="${y}" text-anchor="middle">${t}</text>`).join("")}${ps.map(p=>pin(p,s)).join('')}</svg>`}
+const lab=s=>SL.find(x=>x[0]===s)[1];
+function board(s){return `<div class="board"><h2>${FL[S.floor].n}<small>${lab(s)}, LAeq, дБА</small></h2>${plan(S.floor,s)}<div class="legend"><span><i style="background:var(--q)"></i>до 40 — тихо</span><span><i style="background:var(--m)"></i>40–50 — умеренно</span><span><i style="background:var(--l)"></i>больше 50 — шумно</span><span>≈ оценка</span></div></div>`}
+function card(){const p=P.find(x=>x.id===S.sel);if(!p)return "";const max=75,min=30;
+const rows=SL.map(([k,l])=>{const a=p.v[k];const w=a?Math.max(4,(a[0]-min)/(max-min)*100):0;return `<div class="row"><span>${l}</span><div class="tr"><span style="width:${w}%;background:${a?col(a[0]):'none'}${a&&a[1]===0?';opacity:.5':''}"></span></div><b>${a?fmt(a):(p.f.startsWith("lib")?"закрыто":"—")}</b></div>`}).join('');
+const a=val(p,S.slice);
+return `<div class="board card" id="card"><h3>${p.n}</h3><span class="use" style="background:color-mix(in srgb,${a?col(a[0]):'#888'} 20%,transparent)">${p.use}</span><div class="rows">${rows}</div><ul class="facts"><li><span>Мебель</span>${p.seats}</li><li><span>Розетки</span>${p.sock}</li><li><span>Свет</span>${p.lux?p.lux+" лк"+(p.lux<300?" — тускло":""):"не мерили"}</li>${p.hours?`<li><span>Часы</span>${p.hours}</li>`:""}<li><span>Плюсы</span>${p.plus}</li><li><span>Минусы</span>${p.minus}</li><li><span>Добавить</span>${p.add}</li><li><span>Обходов</span>${SL.map(([k,l])=>p.v[k]?l.toLowerCase()+": "+(p.v[k][1]||"оценка"):"").filter(Boolean).join(", ")}</li></ul></div>`}
+const CH=[["tab","Есть стол"],["soc","Есть розетки"],["nobook","Без брони"],["quiet","Тихо сейчас (до 45 дБА)"]];
+function items(){const s=S.slice;let L=P.filter(p=>val(p,s));
+if(S.flt.has("tab"))L=L.filter(p=>p.tab);if(S.flt.has("soc"))L=L.filter(p=>p.soc);if(S.flt.has("nobook"))L=L.filter(p=>!p.book);if(S.flt.has("quiet"))L=L.filter(p=>val(p,s)[0]<=45);
+L.sort((a,b)=>val(a,s)[0]-val(b,s)[0]);
+return L.length?L.map(p=>{const a=val(p,s);return `<button class="item" data-id="${p.id}" data-f="${p.f}"><span class="dot" style="background:${col(a[0])};color:${txt(a[0])}">${fmt(a)}</span><span><b>${p.n}</b><small>${cat(a[0])} · ${p.use.toLowerCase()} · ${p.tab?"стол":"без стола"}, ${p.soc?"розетки":"без розеток"}</small></span></button>`}).join(''):`<p class="empty">Под эти условия в этот срез ничего не подходит. Снимите один из фильтров.</p>`}
+function render(){
+$("floors").innerHTML=FO.map(k=>`<button aria-pressed="${k===S.floor}" data-f="${k}">${k==="lib1"?"Библиотека, 1 эт":k==="lib2"?"Библиотека, 2 эт":k+" этаж"}</button>`).join('');
+$("slices").innerHTML=SL.map(([k,l])=>`<button aria-pressed="${k===S.slice}" data-s="${k}" ${S.cmp&&k!=="day"&&k!=="brk"?"disabled":""}>${l}</button>`).join('');
+$("cmp").checked=S.cmp;
+const m=$("main");m.className="main"+(S.cmp?" cmp":"");
+m.innerHTML=S.cmp?board("day")+board("brk"):board(S.slice)+card();
+$("chips").innerHTML=CH.map(([k,l])=>`<button class="chip" aria-pressed="${S.flt.has(k)}" data-c="${k}">${l}</button>`).join('');
+$("items").innerHTML=items();
+try{const h=(S.floor.startsWith("lib")?S.floor:"f"+S.floor)+(S.cmp?"-compare":"");if(location.hash.slice(1)!==h)history.replaceState(null,"","#"+h)}catch(e){}}
+function selectP(id){const p=P.find(x=>x.id===+id);if(!p)return;S.sel=p.id;S.floor=p.f;render()}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-f],[data-s],[data-c],.pt,.item");if(!t)return;
+if(t.classList.contains("pt")||t.classList.contains("item")){selectP(t.dataset.id);if(t.classList.contains("item"))$("main").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});return}
+if(t.dataset.f){S.floor=t.dataset.f;const f=P.find(p=>p.f===S.floor);if(f)S.sel=f.id}
+if(t.dataset.s)S.slice=t.dataset.s;
+if(t.dataset.c){S.flt.has(t.dataset.c)?S.flt.delete(t.dataset.c):S.flt.add(t.dataset.c)}
+render()});
+document.addEventListener("keydown",e=>{const t=e.target.closest&&e.target.closest(".pt");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();selectP(t.dataset.id)}});
+$("cmp").addEventListener("change",e=>{S.cmp=e.target.checked;if(S.cmp&&S.slice!=="brk")S.slice="day";render()});
+function fromHash(){const h=location.hash.slice(1);const m=h.match(/^(f([1-5])|lib[12])(-compare)?(-print)?$/);if(!m)return;S.floor=m[2]||m[1];S.cmp=!!m[3];const f=P.find(p=>p.f===S.floor);if(f)S.sel=f.id;if(m[4]){document.body.classList.add("print");S.sel=0}}
+window.addEventListener("hashchange",()=>{fromHash();render()});
+fromHash();render();
+}
+</script>
+</body>
+</html>
